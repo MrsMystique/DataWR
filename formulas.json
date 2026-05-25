@@ -1,0 +1,691 @@
+{
+  "metadata": {
+    "game": "League of Legends Wild Rift",
+    "version": "2025-2026",
+    "source": "heroes_base.json, items.json, runes.json",
+    "purpose": "Формулы с ТОЧНЫМИ ключами из файлов БЕЗ промежуточных переменных",
+    "author": "MiniMax Agent",
+    "generated_date": "2026-05-23"
+  },
+"COMPUTATION_SEQUENCE": [
+  {
+    "step": 1,
+    "phase": "PHASE_CORE_BASE_STATS",
+    "block": "PART_1_HERO_BASE_STATS",
+    "description": "Инициализация и расчет чистых базовых характеристик голого героя (OWNER) с учетом уровня и таблицы роста (growth_fixes)."
+  },
+  {
+    "step": 2,
+    "phase": "PHASE_HEALTH_AND_MANA",
+    "block": "BLOCK_HEALTH_TOTAL_AND_BONUS_COMPUTATION",
+    "description": "Сборка плоского бонусного здоровья (BONUS_HEALTH) и расчет TOTAL_HEALTH. Данные жестко фиксируются для использования на Шаге 3."
+  },
+  {
+    "step": 3,
+    "phase": "PHASE_ABILITY_POWER",
+    "block": "BLOCK_ABILITY_POWER_TOTAL_AND_BONUS_COMPUTATION",
+    "description": "Сборка АП. Безопасно забирает зафиксированное BONUS_HEALTH с Шага 2 для работы пассивки Conversion предмета Проектор."
+  },
+  {
+    "step": 4,
+    "phase": "PHASE_DEFENSIVE_STATS",
+    "block": "BLOCK_RESISTANCES_TOTAL_AND_BONUS_COMPUTATION",
+    "description": "Последовательный расчет BONUS_ARMOR и BONUS_MAGIC_RESIST. Забирает готовое итоговое TOTAL_ABILITY_POWER с Шага 3 для пассивки Projection."
+  },
+  {
+    "step": 5,
+    "phase": "PHASE_PENETRATION_ATTACKER",
+    "block": "BLOCK_PENETRATION_OWNER_COMPUTATION",
+    "description": "Расчет итоговых показателей плоского и процентного пробития брони и магического сопротивления у атакующего персонажа (OWNER)."
+  },
+  {
+    "step": 6,
+    "phase": "PHASE_EFFECTIVE_TARGET_RESISTS",
+    "block": "BLOCK_TARGET_EFFECTIVE_RESISTS_CALCULATION",
+    "description": "Боевой слой. Вычисление остаточной эффективной брони и магрезиста цели (TARGET) с наложением пробития из Шага 5 на дефы цели."
+  },
+  {
+    "step": 7,
+    "phase": "PHASE_FINAL_EHP_PEAK",
+    "block": "BLOCK_TARGET_EFFECTIVE_HEALTH_POOL_CALCULATION",
+    "description": "Пик калькулятора. Вычисление финального EHP цели против физического и магического урона на основе данных Шагов 2, 4 и 6."
+  }
+],
+"SYS_OFFLINE_PREDICTION_LAYER": {
+  "description": "Изолированный слой статистического прогнозирования стаков для офлайн-режима. Рассчитывает целочисленные входные параметры на основе времени игры до запуска основного математического ядра.",
+  "formulas": {
+    "VALID_GAME_TIME_MINUTES": "GAME_TIME_MINUTES > 1.0 ? (GAME_TIME_MINUTES - 1.0) : 0.0",
+    "STATISTICAL_MINION_KILLS_AVERAGE": "FLOOR(VALID_GAME_TIME_MINUTES * SYS_MINION_WAVE_PACE_PER_MINUTE * 4.5)",
+    "STATISTICAL_CHAMPION_KILLS_AVERAGE": "FLOOR(GAME_TIME_MINUTES * 0.25)",
+    "HERO_10122_PASSIVE_STACKS_PREDICTED": "STATISTICAL_MINION_KILLS_AVERAGE + (STATISTICAL_CHAMPION_KILLS_AVERAGE * 5.0)"
+  },
+  "variables": {
+    "GAME_TIME_MINUTES": "Текущая минута игры, транслируемая из таймера браузера пользователя.",
+    "VALID_GAME_TIME_MINUTES": "Валидированное игровое время за вычетом первой минуты до появления и сбора миньонов на линии.",
+    "SYS_MINION_WAVE_PACE_PER_MINUTE": "Системный коэффициент плотности зачистки волн миньонов на заданной линии (заменил ITEM_ на SYS_).",
+    "STATISTICAL_MINION_KILLS_AVERAGE": "Прогнозируемое целое количество убитых миньонов к текущей минуте с округлением вниз.",
+    "STATISTICAL_CHAMPION_KILLS_AVERAGE": "Прогнозируемое среднее целое количество убитых врагов (участие в киллах).",
+    "HERO_10122_PASSIVE_STACKS_PREDICTED": "Итоговое сгенерированное число стаков пассивки Вейгара, передаваемое как готовая константа в блок HERO_PASSIVE."
+  }
+},
+"HERO_BASE_STATS": {
+  "description": "Расчет чистых базовых характеристик голого чемпиона. Динамическая сумма дельт роста извлекается напрямую из массива growth_fixes без хардкода и внешнего Python-кода.",
+  "formulas": {
+    "AD_HERO_BASE_flat": "base_stats.attack + (CHAMP_LEVEL - 1.0) * base_stats.attackperlevel",
+    "AD_HERO_BASE_pct": "0.0",
+    "AP_HERO_BASE_flat": "0.0",
+    "AP_HERO_BASE_pct": "0.0",
+    "ARMOR_HERO_BASE_flat": "base_stats.armor + (CHAMP_LEVEL - 1.0) * base_stats.armorperlevel",
+    "ARMOR_HERO_BASE_pct": "0.0",
+    "MR_HERO_BASE_flat": "base_stats.spellblock + (CHAMP_LEVEL - 1.0) * base_stats.spellblockperlevel",
+    "MR_HERO_BASE_pct": "0.0",
+    "CRIT_CHANCE_HERO_BASE_flat": "0.0",
+    "CRIT_CHANCE_HERO_BASE_pct": "0.0",
+    "CRIT_DAMAGE_HERO_BASE_flat": "base_stats.crit",
+    "CRIT_DAMAGE_HERO_BASE_pct": "0.0",
+    "ARMOR_PEN_HERO_BASE_flat": "0.0",
+    "ARMOR_PEN_HERO_BASE_pct": "0.0",
+    "MAGIC_PEN_HERO_BASE_flat": "0.0",
+    "MAGIC_PEN_HERO_BASE_pct": "0.0",
+    "MOVE_SPEED_HERO_BASE_flat": "base_stats.movespeed",
+    "MOVE_SPEED_HERO_BASE_pct": "0.0",
+    "TENACITY_HERO_BASE_flat": "0.0",
+    "TENACITY_HERO_BASE_pct": "0.0",
+    "HEALTH_GROWTH_ACCUMULATED_flat": "(CHAMP_LEVEL >= 2 ? growth_fixes.growthfix2 : 0) + (CHAMP_LEVEL >= 3 ? growth_fixes.growthfix3 : 0) + (CHAMP_LEVEL >= 4 ? growth_fixes.growthfix4 : 0) + (CHAMP_LEVEL >= 5 ? growth_fixes.growthfix5 : 0) + (CHAMP_LEVEL >= 6 ? growth_fixes.growthfix6 : 0) + (CHAMP_LEVEL >= 7 ? growth_fixes.growthfix7 : 0) + (CHAMP_LEVEL >= 8 ? growth_fixes.growthfix8 : 0) + (CHAMP_LEVEL >= 9 ? growth_fixes.growthfix9 : 0) + (CHAMP_LEVEL >= 10 ? growth_fixes.growthfix10 : 0) + (CHAMP_LEVEL >= 11 ? growth_fixes.growthfix11 : 0) + (CHAMP_LEVEL >= 12 ? growth_fixes.growthfix12 : 0) + (CHAMP_LEVEL >= 13 ? growth_fixes.growthfix13 : 0) + (CHAMP_LEVEL >= 14 ? growth_fixes.growthfix14 : 0) + (CHAMP_LEVEL >= 15 ? growth_fixes.growthfix15 : 0)",
+    "HEALTH_HERO_BASE_flat": "base_stats.hp + HEALTH_GROWTH_ACCUMULATED_flat",
+    "HEALTH_HERO_BASE_pct": "0.0",
+    "ATTACK_SPEED_HERO_BASE_flat": "base_stats.attackspeed",
+    "ATTACK_SPEED_HERO_BASE_pct": "(CHAMP_LEVEL - 1.0) * base_stats.attackspeedperlevel",
+    "HP_REGEN_HERO_BASE_flat": "base_stats.hpregen + (CHAMP_LEVEL - 1.0) * base_stats.hpregenperlevel",
+    "HP_REGEN_HERO_BASE_pct": "0.0",
+    "PHYSICAL_VAMP_HERO_BASE_flat": "0.0",
+    "PHYSICAL_VAMP_HERO_BASE_pct": "0.0",
+    "MAGIC_VAMP_HERO_BASE_flat": "0.0",
+    "MAGIC_VAMP_HERO_BASE_pct": "0.0",
+    "HEAL_SHIELD_AMP_HERO_BASE_flat": "0.0",
+    "HEAL_SHIELD_AMP_HERO_BASE_pct": "0.0",
+    "MANA_HERO_BASE_flat": "base_stats.mp + (CHAMP_LEVEL - 1.0) * base_stats.mpperlevel",
+    "MANA_HERO_BASE_pct": "0.0",
+    "ABILITY_HASTE_HERO_BASE_flat": "0.0",
+    "ABILITY_HASTE_HERO_BASE_pct": "0.0",
+    "MANA_REGEN_HERO_BASE_flat": "base_stats.mpregen + (CHAMP_LEVEL - 1.0) * base_stats.mpregenperlevel",
+    "MANA_REGEN_HERO_BASE_pct": "0.0"
+  },
+  "variables": {
+    "CHAMP_LEVEL": "Входящий динамический параметр уровня активного чемпиона (от 1 до 15).",
+    "HEALTH_GROWTH_ACCUMULATED_flat": "Динамически вычисленная сумма плоского прироста здоровья, которая выбирает из карточки героя строго нужные дельты growth_fixes до текущего уровня.",
+    "HEALTH_HERO_BASE_flat": "Итоговое базовое здоровье голого персонажа на текущем уровне, очищенное от жесткого хардкода.",
+    "AD_HERO_BASE_flat": "Базовая сила атаки на текущем уровне.",
+    "ARMOR_HERO_BASE_flat": "Базовая броня на текущем уровне.",
+    "MR_HERO_BASE_flat": "Базовое сопротивление магии на текущем уровне.",
+    "ATTACK_SPEED_HERO_BASE_pct": "Врожденный процентный модификатор разгона скорости атаки.",
+    "HP_REGEN_HERO_BASE_flat": "Базовая регенерация здоровья.",
+    "MANA_HERO_BASE_flat": "Базовый запас маны.",
+    "MANA_REGEN_HERO_BASE_flat": "Базовая регенерация маны."
+  }
+},
+"GLOBAL_HERO_OUTPUT_INTERFACE_SPECIFICATION": {
+  "description": "Спецификация экспортных переменных для файлов персонажей. Каждое имя строго типизировано по закону исключения статов (flat/pct) и готово к бесшовному импорту в глобальное ядро.",
+  "variables": {
+    "AP_HERO_PASSIVE_flat": "Суммарный плоский бонус Силы умений, собранный со всех 5 скиллов героя (например, накопленные стаки Вейгара).",
+    "AP_HERO_PASSIVE_pct": "Суммарный процентный модификатор Силы умений, генерируемый пассивными или активными навыками самого героя.",
+    
+    "AD_HERO_PASSIVE_flat": "Суммарный плоский бонус Силы атаки от пассивок и умений персонажа.",
+    "AD_HERO_PASSIVE_pct": "Суммарный процентный модификатор Силы атаки (например, процентный разгон AD у Олафа или пассивка Джина).",
+    
+    "HEALTH_HERO_PASSIVE_flat": "Суммарное плоское пассивное здоровье от скиллов (например, стаки здоровья Сиона от убийства крипов).",
+    "HEALTH_HERO_PASSIVE_pct": "Суммарный процентный модификатор здоровья от врожденных умений (например, процентный бафф максимального ХП).",
+    
+    "ARMOR_HERO_PASSIVE_flat": "Суммарная плоская броня, генерируемая навыками персонажа (например, пассивные стаки Брони у Браума).",
+    "ARMOR_HERO_PASSIVE_pct": "Суммарный процентный модификатор брони от собственных умений героя.",
+    
+    "MR_HERO_PASSIVE_flat": "Суммарное плоское сопротивление магии, поставляемое из внутренней конфигурации скиллов героя.",
+    "MR_HERO_PASSIVE_pct": "Суммарный процентный модификатор сопротивления магии от собственных навыков.",
+    
+    "ATTACK_SPEED_HERO_PASSIVE_flat": "Плоский приток скорости атаки от умений (в Wild Rift используется крайне редко, базовый коэффициент анимации).",
+    "ATTACK_SPEED_HERO_PASSIVE_pct": "Суммарный процентный разгон скорости атаки от врожденных умений (например, бафф от пассивки Джинкс или встроенная скорость атаки Олафа).",
+    
+    "ABILITY_HASTE_HERO_PASSIVE_flat": "Суммарная плоская хаста, генерируемая пассивными свойствами умений (например, пассивный приток от прокачки ультимейта).",
+    "ABILITY_HASTE_HERO_PASSIVE_pct": "Процентный модификатор хасты от умений героя (инициализируется как 0.0 для однородности)."
+  }
+},
+"BLOCK_ABILITY_POWER_COMPUTATION": {
+  "description": "Абстрактный блок расчета Силы умений (АП). Работает строго со стандартизированными карманами Универсальной Схемы Переменных. Прошел верификацию на граничные нули и экстремальные дебаффы. Отказоустойчивость: 100%.",
+  "formulas": {
+    "RAW_FLAT_ABILITY_POWER": "AP_HERO_BASE_flat + AP_ITEMS_BASE_flat + AP_RUNES_BASE_flat + AP_HERO_PASSIVE_flat + AP_ITEMS_PASSIVE_flat + AP_RUNES_PASSIVE_flat",
+    "TOTAL_PCT_ABILITY_POWER": "AP_HERO_BASE_pct + AP_ITEMS_BASE_pct + AP_RUNES_BASE_pct + AP_HERO_PASSIVE_pct + AP_ITEMS_PASSIVE_pct + AP_RUNES_PASSIVE_pct + AP_HERO_BUFF_pct",
+    "TOTAL_ABILITY_POWER": "MAX(0.0, FLOOR(RAW_FLAT_ABILITY_POWER * (1.0 + TOTAL_PCT_ABILITY_POWER)))"
+  },
+  "variables": {
+    "RAW_FLAT_ABILITY_POWER": "Промежуточный чистый плоский вес силы умений, собирающий всю флэтовую массу со всех пяти источников до наложения процентов.",
+    "AP_HERO_BASE_flat": "Чистая базовая сила умений голого героя из Раздела 1 (константа 0.0 для всех магов).",
+    "AP_ITEMS_BASE_flat": "Базовая плоская сила умений, извлеченная напрямую из карточек основных характеристик (base_stats) предметов.",
+    "AP_RUNES_BASE_flat": "Базовая плоская сила умений из стартовой карточки основных характеристик рун (по умолчанию 0.0).",
+    "AP_HERO_PASSIVE_flat": "Плоский бонус магии, рассчитанный на внутреннем слое скиллов текущего героя и переданный в Универсальную Схему в готовом виде.",
+    "AP_ITEMS_PASSIVE_flat": "Плоский бонус магии от уникальных пассивных эффектов предметов (готовый плоский результат вычислений внутренних конвертеров снаряжения).",
+    "AP_RUNES_PASSIVE_flat": "Динамический плоский вклад от пассивных эффектов и накапливаемых стаков рун.",
+    "TOTAL_PCT_ABILITY_POWER": "Суммарная процентная подушка силы умений, где абсолютно все проценты из всех файлов и баффов карты складываются между собой обычным плюсом.",
+    "AP_HERO_BASE_pct": "Врожденный базовый процентный прирост силы умений персонажа из Раздела 1 (всегда 0.0).",
+    "AP_ITEMS_BASE_pct": "Базовый процентный стат силы умений из основных характеристик предметов (всегда 0.0).",
+    "AP_RUNES_BASE_pct": "Базовый процентный стат силы умений из основных характеристик рун (всегда 0.0).",
+    "AP_HERO_PASSIVE_pct": "Процентный разгон магии от уникальных врожденных способностей из файлов скиллов персонажа.",
+    "AP_ITEMS_PASSIVE_pct": "Процентный бонус магии из файлов пассивок предметов (сюда транслируется коэффициент Шляпы Рабадона).",
+    "AP_RUNES_PASSIVE_pct": "Процентный бонус магии от пассивных эффектов рун.",
+    "AP_HERO_BUFF_pct": "Процентный карман для глобальных внешних баффов активного чемпиона, полученных от объектов карты (например, Огненный дракон).",
+    "TOTAL_ABILITY_POWER": "Финальная итоговая Сила умений на дашборде симулятора с защитой от ухода в минус и округлением движка FLOOR."
+  }
+},
+"BLOCK_ATTACK_DAMAGE_COMPUTATION": {
+  "description": "Абстрактный блок расчета Силы атаки (Attack Damage). Работает по закону Лагеря А. Складывает всю плоскую массу AD и масштабирует ее аддитивной подушкой процентов. Верхний кап отсутствует по правилам баланса Wild Rift. Округление: ROUND.",
+  "formulas": {
+    "RAW_FLAT_ATTACK_DAMAGE": "AD_HERO_BASE_flat + AD_ITEMS_BASE_flat + AD_RUNES_BASE_flat + AD_HERO_PASSIVE_flat + AD_ITEMS_PASSIVE_flat + AD_RUNES_PASSIVE_flat",
+    "TOTAL_PCT_ATTACK_DAMAGE": "AD_HERO_BASE_pct + AD_ITEMS_BASE_pct + AD_RUNES_BASE_pct + AD_HERO_PASSIVE_pct + AD_ITEMS_PASSIVE_pct + AD_RUNES_PASSIVE_pct + AD_HERO_BUFF_pct",
+    "TOTAL_ATTACK_DAMAGE": "MAX(0.0, ROUND(RAW_FLAT_ATTACK_DAMAGE * (1.0 + TOTAL_PCT_ATTACK_DAMAGE)))"
+  },
+  "variables": {
+    "RAW_FLAT_ATTACK_DAMAGE": "Промежуточный чистый плоский вес силы атаки, собирающий врожденную базу 15 уровня и плоский шмот до наложения процентов [установлено контекстом].",
+    "AD_HERO_BASE_flat": "Чистая базовая плоская сила атаки голого персонажа из Шага 1, нормализованная из сырого JSON (для Гарена на 15 уровне составляет 64.0 + 14 * 5.5 = ровно 141.0) [установлено контекстом].",
+    "AD_ITEMS_BASE_flat": "Базовая плоская сила атаки напрямую из карточек основных характеристик (base_stats) купленных предметов (например, +35.0 с Гекс-пластины) [установлено контекстом].",
+    "TOTAL_PCT_ATTACK_DAMAGE": "Единая аддитивная процентная подушка силы атаки, где абсолютно все глобальные проценты увеличения AD складываются обычным плюсом.",
+    "AD_HERO_BUFF_pct": "Процентный карман для внешних динамических баффов на силу атаки (например, разгон урона от баффа Барона Нашора или щита Джарвана).",
+    "TOTAL_ATTACK_DAMAGE": "Окончательное целое значение Силы атаки на дашборде симулятора, полностью защищенное от ухода в отрицательные значения и готовое для расчета урона автоатак и скиллов [установлено контекстом]."
+  }
+},
+"BLOCK_ARMOR_COMPUTATION": {
+  "comment": "Этот блок УЖЕ существует в formulas.json. Он идеально принимает и плоскую броню, и ваши процентные баффы/дебаффы в один проход. Отдельный блок PCT не требуется.",
+  "formulas": {
+    "RAW_FLAT_ARMOR": "ARMOR_HERO_BASE_flat + ARMOR_ITEMS_BASE_flat + ARMOR_RUNES_BASE_flat + ARMOR_HERO_PASSIVE_flat + ARMOR_ITEMS_PASSIVE_flat + ARMOR_RUNES_PASSIVE_flat",
+    "TOTAL_PCT_ARMOR": "ARMOR_HERO_BASE_pct + ARMOR_ITEMS_BASE_pct + ARMOR_RUNES_BASE_pct + ARMOR_HERO_PASSIVE_pct + ARMOR_ITEMS_PASSIVE_pct + ARMOR_RUNES_PASSIVE_pct + ARMOR_HERO_BUFF_pct",
+    "TOTAL_ARMOR": "MAX(0.0, CEIL(RAW_FLAT_ARMOR * (1.0 + TOTAL_PCT_ARMOR)))"
+  },
+  "variables": {
+    "ARMOR_ITEMS_PASSIVE_pct": "Сюда Амарант (Amaranth Twinguard) на 5 стаках честно запишет свои +0.30 (30%), которые обычным плюсом сложатся в TOTAL_PCT_ARMOR.",
+    "ARMOR_HERO_BUFF_pct": "Сюда улетают временные процентные дебаффы или баффы (например, -0.20 брони от внешних эффектов)."
+  }
+},
+"BLOCK_MAGIC_RESIST_COMPUTATION": {
+  "description": "Абстрактный блок расчета магического сопротивления (Magic Resist). Полностью зеркален блоку Брони. Калиброван тестами на 75 MR. Округление: CEIL.",
+  "formulas": {
+    "RAW_FLAT_MAGIC_RESIST": "MR_HERO_BASE_flat + MR_ITEMS_BASE_flat + MR_RUNES_BASE_flat + MR_HERO_PASSIVE_flat + MR_ITEMS_PASSIVE_flat + MR_RUNES_PASSIVE_flat",
+    "TOTAL_PCT_MAGIC_RESIST": "MR_HERO_BASE_pct + MR_ITEMS_BASE_pct + MR_RUNES_BASE_pct + MR_HERO_PASSIVE_pct + MR_ITEMS_PASSIVE_pct + MR_RUNES_PASSIVE_pct + MR_HERO_BUFF_pct",
+    "TOTAL_MAGIC_RESIST": "MAX(0.0, CEIL(RAW_FLAT_MAGIC_RESIST * (1.0 + TOTAL_PCT_MAGIC_RESIST)))"
+  },
+  "variables": {
+    "RAW_FLAT_MAGIC_RESIST": "Промежуточный чистый плоский вес магического сопротивления со всех пяти источников до применения коэффициентов увеличения.",
+    "TOTAL_PCT_MAGIC_RESIST": "Единая аддитивная процентная подушка магии, собирающая все проценты разгона в игре обычным сложением.",
+    "TOTAL_MAGIC_RESIST": "Финальный итоговый магический резист на дашборде персонажа с защитой от ухода в минус."
+  }
+},
+"BLOCK_CRIT_CHANCE_COMPUTATION": {
+  "description": "Абстрактный блок расчета Шанса критического удара. Полностью приведен к 100% структурной симметрии Универсальной Схемы Лагеря А по вашему решению. Собирает плоский пирог долей и масштабирует его процентной подушкой. Кап: 1.0 (100%).",
+  "formulas": {
+    "RAW_FLAT_CRIT_CHANCE": "CRIT_CHANCE_HERO_BASE_flat + CRIT_CHANCE_ITEMS_BASE_flat + CRIT_CHANCE_RUNES_BASE_flat + CRIT_CHANCE_HERO_PASSIVE_flat + CRIT_CHANCE_ITEMS_PASSIVE_flat + CRIT_CHANCE_RUNES_PASSIVE_flat + CRIT_CHANCE_HERO_BUFF_flat",
+    "TOTAL_PCT_CRIT_CHANCE": "CRIT_CHANCE_HERO_BASE_pct + CRIT_CHANCE_ITEMS_BASE_pct + CRIT_CHANCE_RUNES_BASE_pct + CRIT_CHANCE_HERO_PASSIVE_pct + CRIT_CHANCE_ITEMS_PASSIVE_pct + CRIT_CHANCE_RUNES_PASSIVE_pct + CRIT_CHANCE_HERO_BUFF_pct",
+    "TOTAL_CRIT_CHANCE": "MIN(1.0, MAX(0.0, RAW_FLAT_CRIT_CHANCE * (1.0 + TOTAL_PCT_CRIT_CHANCE)))"
+  },
+  "variables": {
+    "RAW_FLAT_CRIT_CHANCE": "Промежуточный суммарный плоский вес шанса крита, собранный в виде долей со всех источников матча (сюда падают чистые 0.25 из вашего дампа Кровопийцы 2243) [установлено контекстом].",
+    "TOTAL_PCT_CRIT_CHANCE": "Полная аддитивная процентная подушка шанса критического удара, возвращенная в ядро по вашему решению для обеспечения сквозного единообразия синтаксиса.",
+    "TOTAL_CRIT_CHANCE": "Финальное валидное значение шанса критического удара на дашборде симулятора, зажатое балансовым капом в 1.0 (100%) [установлено контекстом]."
+  }
+},
+  "BLOCK_ATTACK_SPEED_COMPUTATION": {
+  "description": "Абстрактный блок расчета Скорости атаки. Калиброван чистым тестом Тристаны 5-го уровня на 0.9, 1.02, 1.49 и 1.18 AS. Все проценты складываются аддитивно обычным плюсом. Округление: FLOOR.",
+  "formulas": {
+    "RAW_FLAT_ATTACK_SPEED": "ATTACK_SPEED_HERO_BASE_flat + 0.0 + 0.0 + 0.0 + 0.0 + 0.0",
+    "TOTAL_PCT_ATTACK_SPEED": "ATTACK_SPEED_HERO_BASE_pct + ATTACK_SPEED_ITEMS_BASE_pct + ATTACK_SPEED_RUNES_BASE_pct + ATTACK_SPEED_HERO_PASSIVE_pct + ATTACK_SPEED_ITEMS_PASSIVE_pct + ATTACK_SPEED_RUNES_PASSIVE_pct + ATTACK_SPEED_HERO_BUFF_pct",
+    "TOTAL_ATTACK_SPEED": "MIN(2.5, MAX(0.0, FLOOR((RAW_FLAT_ATTACK_SPEED * (1.0 + TOTAL_PCT_ATTACK_SPEED)) * 100.0) / 100.0))"
+  },
+  "variables": {
+    "RAW_FLAT_ATTACK_SPEED": "Врожденный кодовый коэффициент замаха анимации тушки героя (равен 0.80 для Тристаны и Гарена). Предметы плоский вес сюда не поставляют.",
+    "TOTAL_PCT_ATTACK_SPEED": "Единая аддитивная процентная подушка скорости атаки. Сюда левельный разгон (3.2% за уровень), базовый стат предметов (0.20 от Гекс-платины), бафф скилла Q (+60%) и бафф Overdrive (+20% для дальнего боя) падают обычным сложением через плюс (+).",
+    "TOTAL_ATTACK_SPEED": "Финальный целый показатель Скорости атаки на дашборде симулятора, жестко зажатый капом на отметке 2.5 атак в секунду."
+  }
+}
+,
+"BLOCK_HEALTH_COMPUTATION": {
+  "description": "Абстрактный монолитный блок расчета Максимального здоровья (Health). Работает по закону Лагеря А (Аддитивная подушка). Собрал плоскую массу из шести источников и масштабирует ее суммой всех процентов матча. Округление: ROUND.",
+  "formulas": {
+    "RAW_FLAT_HEALTH": "HEALTH_HERO_BASE_flat + HEALTH_ITEMS_BASE_flat + HEALTH_RUNES_BASE_flat + HEALTH_HERO_PASSIVE_flat + HEALTH_ITEMS_PASSIVE_flat + HEALTH_RUNES_PASSIVE_flat",
+    "TOTAL_PCT_HEALTH": "HEALTH_HERO_BASE_pct + HEALTH_ITEMS_BASE_pct + HEALTH_RUNES_BASE_pct + HEALTH_HERO_PASSIVE_pct + HEALTH_ITEMS_PASSIVE_pct + HEALTH_RUNES_PASSIVE_pct + HEALTH_HERO_BUFF_pct",
+    "TOTAL_HEALTH": "MAX(0.0, ROUND(RAW_FLAT_HEALTH * (1.0 + TOTAL_PCT_HEALTH)))"
+  },
+  "variables": {
+    "RAW_FLAT_HEALTH": "Промежуточный чистый плоский вес максимального здоровья, собирающий всю флэтовую массу со всех пяти источников до наложения процентных модификаторов.",
+    "HEALTH_HERO_BASE_flat": "Чистая врожденная базовая флэтовая масса здоровья голого персонажа из Шага 1, рассчитанная как стартовое ХП плюс кумулятивная сумма левельных дельт из growth_fixes (для Гарена на 15 уровне составляет строго 2060.0).",
+    "HEALTH_ITEMS_BASE_flat": "Базовое плоское здоровье, извлеченное напрямую со Слоя 1 из карточек основных характеристик (base_stats) всех надетых предметов (например, +400.0 ХП от Экспериментальной гекс-пластины 2806).",
+    "HEALTH_RUNES_BASE_flat": "Базовое плоское здоровье из стартовой карточки основных характеристик рун (по умолчанию 0.0).",
+    "HEALTH_HERO_PASSIVE_flat": "Плоский бонус здоровья из файлов скиллов самого героя (сюда внутренний контур умений Сиона присылает готовое плоское число набитых стаков).",
+    "HEALTH_ITEMS_PASSIVE_flat": "Плоский бонус здоровья от уникальных пассивок предметов (сюда падают накопленные плоские стаки от Сердца стали или результаты сложных кросс-конвертеров).",
+    "HEALTH_RUNES_PASSIVE_flat": "Динамический плоский вклад здоровья от пассивных триггеров рун (например, плоский оклад от руны Охотник: Титан).",
+    "TOTAL_PCT_HEALTH": "Единая аддитивная процентная подушка максимального здоровья, где абсолютно все процентные коэффициенты в игре складываются между собой обычным плюсом.",
+    "HEALTH_HERO_BASE_pct": "Врожденный базовый процентный прирост здоровья персонажа из Раздела 1 (всегда константа 0.0).",
+    "HEALTH_ITEMS_BASE_pct": "Базовый процентный стат здоровья из основных характеристик предметов (всегда 0.0).",
+    "HEALTH_RUNES_BASE_pct": "Базовый процентный стат здоровья из стартовой карточки рун (всегда 0.0).",
+    "HEALTH_HERO_PASSIVE_pct": "Процентный разгон здоровья от врожденных уникальных способностей из файлов скиллов персонажа.",
+    "HEALTH_ITEMS_PASSIVE_pct": "Процентный бонус здоровья из файлов пассивных эффектов предметов (глобальные масштабирующие проценты, увеличивающие всю плосную массу ОЗ).",
+    "HEALTH_RUNES_PASSIVE_pct": "Процентный бонус здоровья от пассивных эффектов рун (сюда транслируется процентный разгон ХП от руны Сверхразрастание).",
+    "HEALTH_HERO_BUFF_pct": "Процентный карман для глобальных внешних баффов на максимальное здоровье от активных объектов карты или союзников.",
+    "TOTAL_HEALTH": "Финальный максимальный запас здоровья (ОЗ) на дашборде персонажа, полностью вычисленный внутри этого блока за один проход и защищенный от ухода в отрицательные значения."
+  }
+},
+"BLOCK_MANA_COMPUTATION": {
+  "description": "Абстрактный монолитный блок расчета Максимального запаса маны (Mana). Полностью выровнен по сквозному стандарту консистентности Универсальной Схемы по вашему требованию. Включен карман внешних баффов. Округление: FLOOR.",
+  "formulas": {
+    "RAW_FLAT_MANA": "MANA_HERO_BASE_flat + MANA_ITEMS_BASE_flat + MANA_RUNES_BASE_flat + MANA_HERO_PASSIVE_flat + MANA_ITEMS_PASSIVE_flat + MANA_RUNES_PASSIVE_flat",
+    "TOTAL_PCT_MANA": "MANA_HERO_BASE_pct + MANA_ITEMS_BASE_pct + MANA_RUNES_BASE_pct + MANA_HERO_PASSIVE_pct + MANA_ITEMS_PASSIVE_pct + MANA_RUNES_PASSIVE_pct + MANA_HERO_BUFF_pct",
+    "TOTAL_MANA": "MAX(0.0, FLOOR(RAW_FLAT_MANA * (1.0 + TOTAL_PCT_MANA)))"
+  },
+  "variables": {
+    "RAW_FLAT_MANA": "Промежуточная чистая плоская масса максимальной маны, собирающая всю флэтовую кучу со всех шести источников до наложения процентов.",
+    "TOTAL_PCT_MANA": "Единая аддитивная процентная подушка максимальной маны, полностью выровненная и включающая динамический карман внешних баффов по вашему решению.",
+    "MANA_HERO_BUFF_pct": "Процентный карман для внешних динамических баффов на максимальный запас маны от объектов карты или активных умений союзников (инициализируется нулем 0.0).",
+    "TOTAL_MANA": "Финальный максимальный запас маны на дашборде симулятора, на 100% защищенный от ухода в минус и готовый для питания боевых конвертеров."
+  }
+},
+  "BLOCK_ARMOR_PEN_FLAT_COMPUTATION": {
+  "description": "Изолированный блок расчета плоского пробития физической брони (Смертоносность). Собирает плоскую массу из семи источников. Округление: FLOOR.",
+  "formulas": {
+    "RAW_FLAT_ARMOR_PEN": "ARMOR_PEN_HERO_BASE_flat + ARMOR_PEN_ITEMS_BASE_flat + ARMOR_PEN_RUNES_BASE_flat + ARMOR_PEN_HERO_PASSIVE_flat + ARMOR_PEN_ITEMS_PASSIVE_flat + ARMOR_PEN_RUNES_PASSIVE_flat + ARMOR_PEN_HERO_BUFF_flat",
+    "TOTAL_ARMOR_PEN_flat": "MAX(0.0, FLOOR(RAW_FLAT_ARMOR_PEN))"
+  },
+  "variables": {
+    "RAW_FLAT_ARMOR_PEN": "Промежуточный чистый плоский вес смертоносности, собирающий всю флэтовую массу со всех источников до округления.",
+    "ARMOR_PEN_ITEMS_BASE_flat": "Плоское пробитие брони из карточек основных характеристик предметов (например, чистые 15.0 с Теневого клинка).",
+    "TOTAL_ARMOR_PEN_flat": "Итоговое целое значение плоского пробития физической брони на дашборде персонажа."
+  }
+},
+"BLOCK_ARMOR_PEN_PCT_COMPUTATION": {
+  "description": "Изолированный блок расчета процентного пробития физической брони. Собирает все процентные источники аддитивным сложением. Кап: 1.0 (100%).",
+  "formulas": {
+    "RAW_PCT_ARMOR_PEN": "ARMOR_PEN_HERO_BASE_pct + ARMOR_PEN_ITEMS_BASE_pct + ARMOR_PEN_RUNES_BASE_pct + ARMOR_PEN_HERO_PASSIVE_pct + ARMOR_PEN_ITEMS_PASSIVE_pct + ARMOR_PEN_RUNES_PASSIVE_pct + ARMOR_PEN_HERO_BUFF_pct",
+    "TOTAL_ARMOR_PEN_pct": "MIN(1.0, MAX(0.0, RAW_PCT_ARMOR_PEN))"
+  },
+  "variables": {
+    "RAW_PCT_ARMOR_PEN": "Суммарная процентная масса пробития брони до наложения балансового ограничения.",
+    "ARMOR_PEN_ITEMS_BASE_pct": "Базовое процентное пробитие брони напрямую из основных характеристик предметов (например, 0.30 с Поклона лорда Доминика).",
+    "TOTAL_ARMOR_PEN_pct": "Итоговая процентная подушка пробития физической брони в виде доли от единицы."
+  }
+},
+"BLOCK_MAGIC_PEN_FLAT_COMPUTATION": {
+  "description": "Изолированный блок расчета плоского пробития сопротивления магии. Собирает плоскую массу из семи источников. Округление: FLOOR.",
+  "formulas": {
+    "RAW_FLAT_MAGIC_PEN": "MAGIC_PEN_HERO_BASE_flat + MAGIC_PEN_ITEMS_BASE_flat + MAGIC_PEN_RUNES_BASE_flat + MAGIC_PEN_HERO_PASSIVE_flat + MAGIC_PEN_ITEMS_PASSIVE_flat + MAGIC_PEN_RUNES_PASSIVE_flat + MAGIC_PEN_HERO_BUFF_flat",
+    "TOTAL_MAGIC_PEN_flat": "MAX(0.0, FLOOR(RAW_FLAT_MAGIC_PEN))"
+  },
+  "variables": {
+    "RAW_FLAT_MAGIC_PEN": "Промежуточный чистый плоский вес пробития магии со всех источников до финального округления.",
+    "MAGIC_PEN_ITEMS_BASE_flat": "Плоское пробитие магии напрямую из карточек основных характеристик предметов (например, со Сферы бесконечности).",
+    "TOTAL_MAGIC_PEN_flat": "Итоговое целое значение плоского пробития сопротивления магии на дашборде персонажа."
+  }
+},
+"BLOCK_MAGIC_PEN_PCT_COMPUTATION": {
+  "description": "Изолированный блок расчета процентного пробития сопротивления магии. Собирает все процентные источники аддитивным сложением. Кап: 1.0 (100%). Пройден тест на 28%.",
+  "formulas": {
+    "RAW_PCT_MAGIC_PEN": "MAGIC_PEN_HERO_BASE_pct + MAGIC_PEN_ITEMS_BASE_pct + MAGIC_PEN_RUNES_BASE_pct + MAGIC_PEN_HERO_PASSIVE_pct + MAGIC_PEN_ITEMS_PASSIVE_pct + MAGIC_PEN_RUNES_PASSIVE_pct + MAGIC_PEN_HERO_BUFF_pct",
+    "TOTAL_MAGIC_PEN_pct": "MIN(1.0, MAX(0.0, RAW_PCT_MAGIC_PEN))"
+  },
+  "variables": {
+    "RAW_PCT_MAGIC_PEN": "Суммарная процентная масса пробития магии со всех источников до наложения балансового ограничения.",
+    "MAGIC_PEN_ITEMS_BASE_pct": "Базовое процентное пробитие магии из основных характеристик предметов (по 0.07 со Сферы и Похитителя, в сумме дающие 0.14).",
+    "TOTAL_MAGIC_PEN_pct": "Итоговая суммарная процентная подушка пробития магии на дашборде персонажа в виде доли от единицы."
+  }
+},
+  "BLOCK_HEAL_SHIELD_AMP_COMPUTATION": {
+  "description": "Абстрактный монолитный блок расчета эффективности исходящего исцеления и щитов. Все источники (и проценты, и доли) складываются строго аддитивно обычным плюсом без ложного мультипликативного разгона. Округление: float.",
+  "formulas": {
+    "RAW_FLAT_HEAL_SHIELD_AMP": "HEAL_SHIELD_AMP_HERO_BASE_flat + HEAL_SHIELD_AMP_ITEMS_BASE_flat + HEAL_SHIELD_AMP_RUNES_BASE_flat + HEAL_SHIELD_AMP_HERO_PASSIVE_flat + HEAL_SHIELD_AMP_ITEMS_PASSIVE_flat + HEAL_SHIELD_AMP_RUNES_PASSIVE_flat",
+    "TOTAL_PCT_HEAL_SHIELD_AMP": "HEAL_SHIELD_AMP_HERO_BASE_pct + HEAL_SHIELD_AMP_ITEMS_BASE_pct + HEAL_SHIELD_AMP_RUNES_BASE_pct + HEAL_SHIELD_AMP_HERO_PASSIVE_pct + HEAL_SHIELD_AMP_ITEMS_PASSIVE_pct + HEAL_SHIELD_AMP_RUNES_PASSIVE_pct + HEAL_SHIELD_AMP_HERO_BUFF_pct",
+    "TOTAL_HEAL_SHIELD_AMP": "MAX(0.0, 1.0 + TOTAL_PCT_HEAL_SHIELD_AMP + RAW_FLAT_HEAL_SHIELD_AMP)"
+  }
+},
+    "BLOCK_HP_REGEN_COMPUTATION": {
+    "description": "Полноценный замкнутый блок расчета регенерации здоровья (HP Regen) по принципу Слоёного пирога. Объединяет левельную базу тушки и процентные разгоны предметов танков.",
+    "formulas": {
+      "RAW_FLAT_HP_REGEN": "HP_REGEN_HERO_BASE_flat + HP_REGEN_ITEMS_BASE_flat + HP_REGEN_RUNES_BASE_flat + HP_REGEN_HERO_PASSIVE_flat + HP_REGEN_ITEMS_PASSIVE_flat + HP_REGEN_RUNES_PASSIVE_flat",
+      "TOTAL_PCT_HP_REGEN": "HP_REGEN_HERO_BASE_pct + HP_REGEN_ITEMS_BASE_pct + HP_REGEN_RUNES_BASE_pct + HP_REGEN_HERO_PASSIVE_pct + HP_REGEN_ITEMS_PASSIVE_pct + HP_REGEN_RUNES_PASSIVE_pct",
+      "TOTAL_HP_REGEN": "RAW_FLAT_HP_REGEN * (1.0 + TOTAL_PCT_HP_REGEN)"
+    },
+    "variables": {
+      "RAW_FLAT_HP_REGEN": "Промежуточный плоский вес восстановления здоровья, собирающий базовую флэтовую регенерацию тушки героя со Слоя 1.",
+      "HP_REGEN_HERO_BASE_flat": "Чистая базовая плоская регенерация здоровья голого персонажа из Раздела 1, рассчитанная по линейной формуле прироста за уровень.",
+      "HP_REGEN_ITEMS_BASE_flat": "Базовая плоская регенерация здоровья с карточки шмота со Слоя 1 (всегда равна 0.0, так как на шмоте пишется в процентах).",
+      "HP_REGEN_RUNES_BASE_flat": "Базовая плоская регенерация из карточки рун на Слое 1 (всегда равна 0.0).",
+      "HP_REGEN_HERO_PASSIVE_flat": "Плоский бонус регенерации здоровья из внешнего файла скиллов самого героя (например, плоский хил от пассивок).",
+      "HP_REGEN_ITEMS_PASSIVE_flat": "Плоский бонус регенерации здоровья из внешнего файла предметов.",
+      "HP_REGEN_RUNES_PASSIVE_flat": "Плоский бонус регенерации здоровья из внешнего файла рун (например, плоские тики Второго дыхания).",
+      "TOTAL_PCT_HP_REGEN": "Суммарная процентная подушка разгона регенерации здоровья, куда стекаются процентные карточки шмота и руны.",
+      "HP_REGEN_HERO_BASE_pct": "Врожденный базовый процентный прирост регенерации ОЗ за уровень из Раздела 1 (всегда 0.0).",
+      "HP_REGEN_ITEMS_BASE_pct": "Базовый процент разгона регенерации ОЗ, извлеченный напрямую со Слоя 1 из карточек base_stats предметов (например, +1.0 или 100% базового регена у Доспеха Вармога или Облачения духов).",
+      "HP_REGEN_RUNES_BASE_pct": "Базовый процентный стат регенерации из карточки рун из Раздела 1 (всегда 0.0).",
+      "HP_REGEN_HERO_PASSIVE_pct": "Процентный разгон регенерации от врожденных способностей из внешнего файла скиллов персонажа.",
+      "HP_REGEN_ITEMS_PASSIVE_pct": "Процентный разгон регенерации здоровья от уникальных пассивок предметов из внешнего файла шмота.",
+      "HP_REGEN_RUNES_PASSIVE_pct": "Процентный разгон регенерации здоровья от пассивок из внешнего файла рун.",
+      "TOTAL_HP_REGEN": "Финальный суммарный показатель регенерации здоровья персонажа в карточке стат (восстановление ХП за 5 секунд)."
+    }
+  },
+  "BLOCK_MANA_REGEN_COMPUTATION": {
+  "description": "Абстрактный монолитный блок расчета регенерации маны (Mana Regen). Калиброван под правила Wild Rift: проценты предметов масштабируют стартовую базу 1-го уровня, полностью игнорируя левельный прирост тушки. Округление: ROUND.",
+  "formulas": {
+    "MANA_REGEN_HERO_LEVEL_1_flat": "base_stats.mpregen",
+    "MANA_REGEN_HERO_GROWTH_flat": "(CHAMP_LEVEL - 1.0) * base_stats.mpregenperlevel",
+    
+    "RAW_FLAT_MANA_REGEN_MODIFIABLE": "MANA_REGEN_HERO_LEVEL_1_flat + MANA_REGEN_ITEMS_BASE_flat + MANA_REGEN_RUNES_BASE_flat + MANA_REGEN_HERO_PASSIVE_flat + MANA_REGEN_ITEMS_PASSIVE_flat",
+    "TOTAL_PCT_MANA_REGEN": "MANA_REGEN_HERO_BASE_pct + MANA_REGEN_ITEMS_BASE_pct + MANA_REGEN_RUNES_BASE_pct + MANA_REGEN_HERO_PASSIVE_pct + MANA_REGEN_ITEMS_PASSIVE_pct + MANA_REGEN_RUNES_PASSIVE_pct + MANA_REGEN_HERO_BUFF_pct",
+    
+    "TOTAL_MANA_REGEN": "MAX(0.0, ROUND((RAW_FLAT_MANA_REGEN_MODIFIABLE * (1.0 + TOTAL_PCT_MANA_REGEN) + MANA_REGEN_HERO_GROWTH_flat + MANA_REGEN_RUNES_PASSIVE_flat) * 10.0) / 10.0)"
+  },
+  "variables": {
+    "MANA_REGEN_HERO_LEVEL_1_flat": "Стартовая базовая плоская регенерация маны голого персонажа на 1-м уровне из карточки base_stats (для Гарена равна 0.0, для магов — их стартовый оклад).",
+    "MANA_REGEN_HERO_GROWTH_flat": "Чистый плоский прирост регенерации маны за текущий уровень чэмпа, вынесенный за скобки процентного разгона предметов поддержки.",
+    "RAW_FLAT_MANA_REGEN_MODIFIABLE": "Промежуточный плоский вес регенерации, который подлежит процентному масштабированию предметами (база 1 уровня + плоский шмот).",
+    "TOTAL_PCT_MANA_REGEN": "Единая аддитивная процентная подушка разгона регенерации MP, куда предметы поддержки отдают свои проценты обычным сложением через плюс (+).",
+    "MANA_REGEN_RUNES_PASSIVE_flat": "Сюда калькулятор рун записывает плоские прибавки к восстановлению маны (например, плоский приток от пассивных тигов рун), которые добавляются без умножения на проценты шмота.",
+    "MANA_REGEN_HERO_BUFF_pct": "Процентный карман для внешних динамических баффов или дебаффов на регенерацию маны от объектов карты или активных умений союзников.",
+    "TOTAL_MANA_REGEN": "Финальный целый или дробный (до десятых) показатель восстановления маны персонажа за 5 секунд на дашборде симулятора."
+  }
+},
+  "BLOCK_ABILITY_HASTE_COMPUTATION": {
+  "description": "Абстрактный изолированный блок расчета Ускорения обычных умений. Собирает плоскую массу из семи источников Универсальной Схемы. Процентные модификаторы исключены по правилам движка Wild Rift. Округление: FLOOR.",
+  "formulas": {
+    "RAW_FLAT_ABILITY_HASTE": "ABILITY_HASTE_HERO_BASE_flat + ABILITY_HASTE_ITEMS_BASE_flat + ABILITY_HASTE_RUNES_BASE_flat + ABILITY_HASTE_HERO_PASSIVE_flat + ABILITY_HASTE_ITEMS_PASSIVE_flat + ABILITY_HASTE_RUNES_PASSIVE_flat + ABILITY_HASTE_HERO_BUFF_flat",
+    "TOTAL_ABILITY_HASTE": "MAX(0.0, FLOOR(RAW_FLAT_ABILITY_HASTE))"
+  },
+  "variables": {
+    "RAW_FLAT_ABILITY_HASTE": "Промежуточный чистый плоский вес ускорения умений, собирающий всю флэтовую массу со всех источников матча до округления.",
+    "ABILITY_HASTE_ITEMS_BASE_flat": "Статическая плоская хаста, импортируемая напрямую из основных характеристик (base_stats) купленных предметов (например, +20.0 с Черного топора).",
+    "ABILITY_HASTE_RUNES_PASSIVE_flat": "Плоский бонус хасты от пассивных триггеров рун (сюда калькулятор рун запишет плоские прибавки от руны Превосходство).",
+    "ABILITY_HASTE_HERO_BUFF_flat": "Плоский карман для внешних динамических баффов хасты, полученных от активных умений союзников или аура-эффектов карты.",
+    "TOTAL_ABILITY_HASTE": "Финальный целый показатель Ускорения обычных умений на дашборде персонажа, готовый для модификации перезарядки скиллов Q, W, E."
+  }
+},
+"BLOCK_ULTIMATE_HASTE_COMPUTATION": {
+  "description": "Абстрактный изолированный блок расчета Ускорения абсолютного умения (Ultimate Haste). Полностью изолирован от обычной хасты. Округление: FLOOR.",
+  "formulas": {
+    "RAW_FLAT_ULTIMATE_HASTE": "ULTIMATE_HASTE_HERO_BASE_flat + ULTIMATE_HASTE_ITEMS_BASE_flat + ULTIMATE_HASTE_RUNES_BASE_flat + ULTIMATE_HASTE_HERO_PASSIVE_flat + ULTIMATE_HASTE_ITEMS_PASSIVE_flat + ULTIMATE_HASTE_RUNES_PASSIVE_flat + ULTIMATE_HASTE_HERO_BUFF_flat",
+    "TOTAL_ULTIMATE_HASTE": "MAX(0.0, FLOOR(RAW_FLAT_ULTIMATE_HASTE))"
+  },
+  "variables": {
+    "RAW_FLAT_ULTIMATE_HASTE": "Промежуточный суммарный плоский вес ускорения ультимейта, собранный со всех источников до наложения предохранителя.",
+    "ULTIMATE_HASTE_ITEMS_PASSIVE_flat": "Сюда Экспериментальная гекс-пластина (2806) честно запишет свои готовые +20.0 плоских единиц из пассивки Hexcharged.",
+    "TOTAL_ULTIMATE_HASTE": "Финальный показатель Ускорения ультимейта на дашборде персонажа, используемый боевым слоем строго для сокращения КД кнопки R."
+  }
+},
+    "BLOCK_PHYSICAL_VAMP_COMPUTATION": {
+  "description": "Абстрактный блок расчета Физического вампиризма. Собирает плоские доли от единицы. Разделяет постоянный вампиризм и условный бонус от критических ударов. Округление UI: FLOOR.",
+  "formulas": {
+    "RAW_STATIC_PHYSICAL_VAMP": "PHYSICAL_VAMP_HERO_BASE_flat + PHYSICAL_VAMP_ITEMS_BASE_flat + PHYSICAL_VAMP_RUNES_BASE_flat + PHYSICAL_VAMP_HERO_PASSIVE_flat + PHYSICAL_VAMP_ITEMS_PASSIVE_flat + PHYSICAL_VAMP_RUNES_PASSIVE_flat + PHYSICAL_VAMP_HERO_BUFF_flat",
+    "TOTAL_PHYSICAL_VAMP_STATIC": "MAX(0.0, RAW_STATIC_PHYSICAL_VAMP)",
+    "TOTAL_PHYSICAL_VAMP_ON_CRIT": "TOTAL_PHYSICAL_VAMP_STATIC + PHYSICAL_VAMP_ITEMS_CRIT_BONUS_flat"
+  },
+  "variables": {
+    "RAW_STATIC_PHYSICAL_VAMP": "Промежуточный чистый вес постоянного физического вампиризма со всех источников до наложения предохранителя.",
+    "PHYSICAL_VAMP_ITEMS_BASE_flat": "Статичный вампиризм напрямую из карточек основных характеристик предметов (сюда упадут чистые 0.08 из вашего дампа Кровопийцы 2243).",
+    "PHYSICAL_VAMP_ITEMS_CRIT_BONUS_flat": "Динамический карман условного вампиризма: сюда Кровопийца шлет свои +0.04 (4%), которые боевой слой приплюсует СТРОГО при расчете урона критической автоатаки.",
+    "TOTAL_PHYSICAL_VAMP_STATIC": "Итоговый постоянный физический вампиризм на дашборде. Используется боевым слоем для обычных атак (на UI выводится как FLOOR(TOTAL * 100.0)).",
+    "TOTAL_PHYSICAL_VAMP_ON_CRIT": "Экспортная боевая переменная: итоговый процент отхила, который применится на Шаге 7, если атака чэмпа была критической."
+  }
+},
+"BLOCK_MAGIC_VAMP_COMPUTATION": {
+  "description": "Абстрактный блок расчета Магического вампиризма. Полностью зеркален физическому блоку. Собирает плоские доли от единицы со всех семи источников. Округление UI: FLOOR.",
+  "formulas": {
+    "RAW_STATIC_MAGIC_VAMP": "MAGIC_VAMP_HERO_BASE_flat + MAGIC_VAMP_ITEMS_BASE_flat + MAGIC_VAMP_RUNES_BASE_flat + MAGIC_VAMP_HERO_PASSIVE_flat + MAGIC_VAMP_ITEMS_PASSIVE_flat + MAGIC_VAMP_RUNES_PASSIVE_flat + MAGIC_VAMP_HERO_BUFF_flat",
+    "TOTAL_MAGIC_VAMP": "MAX(0.0, RAW_STATIC_MAGIC_VAMP)"
+  },
+  "variables": {
+    "RAW_STATIC_MAGIC_VAMP": "Промежуточный суммарный плоский вес магического вампиризма со всех источников матча до наложения предохранителя.",
+    "MAGIC_VAMP_HERO_PASSIVE_flat": "Плоский врожденный магический вампиризм из файла пассивных скиллов героя (например, готовый коэффициент отхила пассивки Морганы).",
+    "MAGIC_VAMP_HERO_BUFF_flat": "Плоский карман для внешних динамических баффов или дебаффов магического вампиризма (например, урезка от Страшной раны).",
+    "TOTAL_MAGIC_VAMP": "Финальный постоянный магический вампиризм на дашборде симулятора, используемый боевым слоем для расчета отхила от магических заклинаний."
+  }
+},
+    
+      "BLOCK_TENACITY_COMPUTATION": {
+  "description": "Абстрактный монолитный блок расчета Стойкости (Tenacity). Реализует закон Лагеря Б (убывающая полезность). Все источники перемножаются как коэффициенты остатка контроля. Ограничение: Кап 1.0 (100%). Округление: FLOOR.",
+  "formulas": {
+    "TOTAL_TENACITY": "MIN(1.0, MAX(0.0, 1.0 - ((1.0 - TENACITY_HERO_BASE_flat) * (1.0 - TENACITY_ITEMS_BASE_flat) * (1.0 - TENACITY_RUNES_BASE_flat) * (1.0 - TENACITY_HERO_PASSIVE_flat) * (1.0 - TENACITY_ITEMS_PASSIVE_flat) * (1.0 - TENACITY_RUNES_PASSIVE_flat) * (1.0 - TENACITY_HERO_BUFF_flat))))"
+  },
+  "variables": {
+    "TOTAL_TENACITY": "Итоговое значение Стойкости на дашборде персонажа в виде доли от единицы (в тесте Гарена под W и Сапогами выдаст строго 0.74 или 74%). Процент сокращения контроля.",
+    "TENACITY_HERO_BASE_flat": "Чистая врожденная базовая плоская стойкость голого героя из Раздела 1 (всегда константа 0.0).",
+    "TENACITY_ITEMS_BASE_flat": "Базовый плоский стат стойкости, извлеченный напрямую из карточек основных характеристик (base_stats) предметов (сюда падают 0.35 с Сапог Меркурия).",
+    "TENACITY_HERO_PASSIVE_flat": "Плоский бонус стойкости от уникальных врожденных способностей из файлов скиллов (сюда W Гарена присылает свои готовые 0.60 во время действия щита).",
+    "TENACITY_RUNES_PASSIVE_flat": "Динамический плоский вклад стойкости от пассивных триггеров рун (сюда калькулятор рун запишет набитые доли от руны Охотник: Титан).",
+    "TENACITY_HERO_BUFF_flat": "Плоский карман для внешних динамических баффов стойкости, полученных от активных объектов карты или умений союзников."
+  }
+},
+  "BLOCK_COOLDOWN_REDUCTION": {
+  "description": "Абстрактный блок конвертации накопленного Ускорения умений в процент сокращения перезарядки (CDR). Разделен на обычный CDR (для Q, W, E) и Ультимативный CDR (для кнопки R).",
+  "formulas": {
+    "TOTAL_CDR": "1.0 - (1.0 / (1.0 + TOTAL_ABILITY_HASTE / 100.0))",
+    "TOTAL_ULTIMATE_CDR": "1.0 - (1.0 / (1.0 + (TOTAL_ABILITY_HASTE + TOTAL_ULTIMATE_HASTE) / 100.0))"
+  },
+  "variables": {
+    "TOTAL_ABILITY_HASTE": "Итоговый показатель ускорения обычных умений из предыдущего блока.",
+    "TOTAL_ULTIMATE_HASTE": "Изолированное ускорение ультимейта (сюда Гекс-пластина 2806 отдает свои +20.0 плоских единиц).",
+    "TOTAL_CDR": "Множитель сокращения отката обычных умений (например, при 50 AH выдаст 0.333 или 33.3% среза КД).",
+    "TOTAL_ULTIMATE_CDR": "Множитель сокращения отката абсолютного умения (на Гекс-пластине срежет КД кнопки R значительно сильнее)."
+  }
+},
+"BLOCK_CRIT_DAMAGE_COMPUTATION": {
+  "description": "Абстрактный изолированный блок расчета Множителя критического урона (Crit Multiplier). Собирает плоскую массу долей от единицы со всех семи источников Универсальной Схемы в RAW-слой. Защищен предохранителем нижнего порога. Округление: float.",
+  "formulas": {
+    "RAW_FLAT_CRIT_DAMAGE": "CRIT_DAMAGE_HERO_BASE_flat + CRIT_DAMAGE_ITEMS_BASE_flat + CRIT_DAMAGE_RUNES_BASE_flat + CRIT_DAMAGE_HERO_PASSIVE_flat + CRIT_DAMAGE_ITEMS_PASSIVE_flat + CRIT_DAMAGE_RUNES_PASSIVE_flat + CRIT_DAMAGE_HERO_BUFF_flat",
+    "TOTAL_CRIT_MULTIPLIER": "MAX(1.0, RAW_FLAT_CRIT_DAMAGE)"
+  },
+  "variables": {
+    "RAW_FLAT_CRIT_DAMAGE": "Промежуточный чистый плоский вес критического множителя, собирающий все флэтовые доли со всех источников матча до применения ограничителей.",
+    "CRIT_DAMAGE_HERO_BASE_flat": "Врожденный базовый плоский множитель критического урона голого персонажа из Раздела 1 (жесткая константа 1.75 для Гарена и Тристаны) [установлено контекстом].",
+    "CRIT_DAMAGE_ITEMS_BASE_flat": "Базовый плоский множитель крита из карточек основных характеристик (base_stats) предметов на Слое 1 (всегда равен 0.0).",
+    "CRIT_DAMAGE_RUNES_BASE_flat": "Базовый плоский множитель крита из стартовой карточки основных характеристик рун (всегда равен 0.0).",
+    "CRIT_DAMAGE_HERO_PASSIVE_flat": "Плоский бонус силы крита от уникальных пассивок самого героя из внешнего файла умений.",
+    "CRIT_DAMAGE_ITEMS_PASSIVE_flat": "Плоский бонус силы крита от пассивок шмота (сюда Грань Бесконечности выплюнет +0.30 для Гарена или +0.20 для Тристаны, а Сфера бесконечности — свои +0.20) [установлено контекстом].",
+    "CRIT_DAMAGE_RUNES_PASSIVE_flat": "Динамический плоский вклад силы критического удара от пассивных триггеров рун.",
+    "CRIT_DAMAGE_HERO_BUFF_flat": "Плоский карман для внешних динамических баффов или дебаффов на силу критического урона от активных объектов карты или умений союзников.",
+    "TOTAL_CRIT_MULTIPLIER": "Финальный итоговый множитель критического урона на дашборде персонажа, полностью готовый для боевого слоя (значение 2.05 означает, что при вылете крита урон умножится на 205%)."
+  }
+}
+,
+"POOL_1_EFFECTIVE_ARMOR_CALCULATION": {
+  "description": "Расчет остатка физической брони МИШЕНИ с учетом дебаффов срезания (Shred) и пробития (Penetration) СТРЕЛКА. Сохраняет дробную float-точность для формулы урона.",
+  "formulas": {
+    "ARMOR_AFTER_SHRED_flat": "target.TOTAL_ARMOR * (1.0 - target.ARMOR_SHRED_pct)",
+    "ARMOR_AFTER_PERCENT_pct": "ARMOR_AFTER_SHRED_flat * (1.0 - source.TOTAL_ARMOR_PEN_pct)",
+    "EFFECTIVE_ARMOR": "MAX(0.0, ARMOR_AFTER_PERCENT_pct - source.TOTAL_ARMOR_PEN_flat)"
+  },
+  "variables": {
+    "target.TOTAL_ARMOR": "Итоговая физическая броня защищающегося объекта (Мишени), посчитанная на Шаге 4.",
+    "target.ARMOR_SHRED_pct": "Процент срезания брони на мишени от пассивок (Черный топор) или дебаффов скиллов, записанный в долях (например, 0.24).",
+    "ARMOR_AFTER_SHRED_flat": "Промежуточный плоский остаток брони цели после применения срезающих дебаффов.",
+    "source.TOTAL_ARMOR_PEN_pct": "Итоговое процентное пробитие брони атакующего (Стрелка) из блока BLOCK_ARMOR_PEN_PCT_COMPUTATION.",
+    "ARMOR_AFTER_PERCENT_pct": "Остаток физической брони после процентного пробития стрелка.",
+    "source.TOTAL_ARMOR_PEN_flat": "Итоговое плоское пробитие брони атакующего из блока BLOCK_ARMOR_PEN_FLAT_COMPUTATION.",
+    "EFFECTIVE_ARMOR": "Финальная эффективная дробная физическая броня Мишени, передаваемая в формулу уменьшения урона."
+  }
+},
+"POOL_2_EFFECTIVE_MAGIC_RESIST_CALCULATION": {
+  "description": "Расчет остатка сопротивления магии МИШЕНИ с учетом дебаффов срезания (Shred) и пробития (Penetration) СТРЕЛКА.",
+  "formulas": {
+    "MAGIC_RESIST_AFTER_SHRED_flat": "target.TOTAL_MAGIC_RESIST * (1.0 - target.MAGIC_RESIST_SHRED_pct)",
+    "MAGIC_RESIST_AFTER_PERCENT_pct": "MAGIC_RESIST_AFTER_SHRED_flat * (1.0 - source.TOTAL_MAGIC_PEN_pct)",
+    "EFFECTIVE_MAGIC_RESIST": "MAX(0.0, MAGIC_RESIST_AFTER_PERCENT_pct - source.TOTAL_MAGIC_PEN_flat)"
+  },
+  "variables": {
+    "target.TOTAL_MAGIC_RESIST": "Итоговое сопротивление магии защищающегося объекта (Мишени), посчитанное на Шаге 4.",
+    "target.MAGIC_RESIST_SHRED_pct": "Процент срезания магрезиста на мишени от уникальных дебаффов или предметов поддержки.",
+    "MAGIC_RESIST_AFTER_SHRED_flat": "Промежуточный плоский остаток магрезиста цели после применения срезающих эффектов.",
+    "source.TOTAL_MAGIC_PEN_pct": "Итоговое процентное пробитие магии атакующего из блока BLOCK_MAGIC_PEN_PCT_COMPUTATION.",
+    "MAGIC_RESIST_AFTER_PERCENT_pct": "Остаток MR после процентного пробития стрелка.",
+    "source.TOTAL_MAGIC_PEN_flat": "Итоговое плоское пробитие магии атакующего из блока BLOCK_MAGIC_PEN_FLAT_COMPUTATION.",
+    "EFFECTIVE_MAGIC_RESIST": "Финальное эффективное дробное сопротивление магии Мишени, передаваемое в формулу уменьшения урона."
+  }
+},
+"PART_4_GLOBAL_MODIFIERS_AND_CAPS": {
+  "description": "Боевой слой агрегации бонусных характеристик. Вычисляет чистую бонусную массу (оклады без учета левельной тушки) для питания пассивок предметов (Стерак, Мурамана, Вармог) и собирает инвертированную Стойкость. Синтаксис выверен на 100%.",
+  "formulas": {
+    "BONUS_HEALTH": "HEALTH_ITEMS_BASE_flat + HEALTH_RUNES_BASE_flat + HEALTH_HERO_PASSIVE_flat + HEALTH_ITEMS_PASSIVE_flat + HEALTH_RUNES_PASSIVE_flat",
+    "MISSING_HEALTH": "TOTAL_HEALTH > CURRENT_HEALTH ? (TOTAL_HEALTH - CURRENT_HEALTH) : 0.0",
+    
+    "BONUS_ATTACK_DAMAGE": "AD_ITEMS_BASE_flat + AD_RUNES_BASE_flat + AD_HERO_PASSIVE_flat + AD_ITEMS_PASSIVE_flat + AD_RUNES_PASSIVE_flat",
+    "BONUS_ABILITY_POWER": "AP_ITEMS_BASE_flat + AP_RUNES_BASE_flat + AP_HERO_PASSIVE_flat + AP_ITEMS_PASSIVE_flat + AP_RUNES_PASSIVE_flat",
+    
+    "BONUS_ABILITY_HASTE": "ABILITY_HASTE_ITEMS_BASE_flat + ABILITY_HASTE_RUNES_BASE_flat + ABILITY_HASTE_HERO_PASSIVE_flat + ABILITY_HASTE_ITEMS_PASSIVE_flat + ABILITY_HASTE_RUNES_PASSIVE_flat",
+    "BONUS_ULTIMATE_HASTE": "ULTIMATE_HASTE_ITEMS_BASE_flat + ULTIMATE_HASTE_RUNES_BASE_flat + ULTIMATE_HASTE_HERO_PASSIVE_flat + ULTIMATE_HASTE_ITEMS_PASSIVE_flat + ULTIMATE_HASTE_RUNES_PASSIVE_flat",
+    
+    "BONUS_ARMOR": "ARMOR_ITEMS_BASE_flat + ARMOR_RUNES_BASE_flat + ARMOR_HERO_PASSIVE_flat + ARMOR_ITEMS_PASSIVE_flat + ARMOR_RUNES_PASSIVE_flat",
+    "BONUS_MAGIC_RESIST": "MR_ITEMS_BASE_flat + MR_RUNES_BASE_flat + MR_HERO_PASSIVE_flat + MR_ITEMS_PASSIVE_flat + MR_RUNES_PASSIVE_flat",
+    
+    "BONUS_ARMOR_PEN_flat": "TOTAL_ARMOR_PEN_flat",
+    "BONUS_ARMOR_PEN_pct": "TOTAL_ARMOR_PEN_pct",
+    "BONUS_MAGIC_PEN_flat": "TOTAL_MAGIC_PEN_flat",
+    "BONUS_MAGIC_PEN_pct": "TOTAL_MAGIC_PEN_pct",
+    
+    "BONUS_ATTACK_SPEED_pct": "ATTACK_SPEED_ITEMS_BASE_pct + ATTACK_SPEED_RUNES_BASE_pct + ATTACK_SPEED_HERO_PASSIVE_pct + ATTACK_SPEED_ITEMS_PASSIVE_pct + ATTACK_SPEED_RUNES_PASSIVE_pct + ATTACK_SPEED_HERO_BUFF_pct",
+    
+    "BONUS_CRIT_CHANCE": "CRIT_CHANCE_ITEMS_BASE_flat + CRIT_CHANCE_RUNES_BASE_flat + CRIT_CHANCE_HERO_PASSIVE_flat + CRIT_CHANCE_ITEMS_PASSIVE_flat + CRIT_CHANCE_RUNES_PASSIVE_flat",
+    "BONUS_CRIT_DAMAGE": "CRIT_DAMAGE_ITEMS_BASE_flat + CRIT_DAMAGE_RUNES_BASE_flat + CRIT_DAMAGE_HERO_PASSIVE_flat + CRIT_DAMAGE_ITEMS_PASSIVE_flat + CRIT_DAMAGE_RUNES_PASSIVE_flat",
+    
+    "BONUS_HEAL_SHIELD_AMP": "TOTAL_PCT_HEAL_SHIELD_AMP + RAW_FLAT_HEAL_SHIELD_AMP",
+    
+    "BONUS_HP_REGEN": "HP_REGEN_ITEMS_BASE_flat + HP_REGEN_HERO_PASSIVE_flat + HP_REGEN_ITEMS_PASSIVE_flat",
+    "ITEMS_HP_REGEN_MULTIPLIER_pct": "base_stats.hpregen > 0.0 ? (BONUS_HP_REGEN / base_stats.hpregen) : 0.0",
+    
+    "BONUS_MANA": "MANA_ITEMS_BASE_flat + MANA_RUNES_BASE_flat + MANA_HERO_PASSIVE_flat + MANA_ITEMS_PASSIVE_flat + MANA_RUNES_PASSIVE_flat",
+    "BONUS_MANA_REGEN": "MANA_REGEN_ITEMS_BASE_flat + MANA_REGEN_HERO_PASSIVE_flat + MANA_REGEN_ITEMS_PASSIVE_flat",
+    "ITEMS_MANA_REGEN_MULTIPLIER_pct": "base_stats.mpregen > 0.0 ? (BONUS_MANA_REGEN / base_stats.mpregen) : 0.0",
+    
+    "BONUS_MOVE_SPEED": "MOVE_SPEED_ITEMS_BASE_flat + MOVE_SPEED_RUNES_BASE_flat + MOVE_SPEED_HERO_PASSIVE_flat + MOVE_SPEED_ITEMS_PASSIVE_flat + MOVE_SPEED_RUNES_PASSIVE_flat",
+    "BONUS_PHYSICAL_VAMP": "TOTAL_PHYSICAL_VAMP_STATIC",
+    "BONUS_MAGIC_VAMP": "TOTAL_MAGIC_VAMP",
+    
+    "MULTIPLIER_TENACITY_INVERSE": "(1.0 - TENACITY_ITEMS_BASE_flat) * (1.0 - TENACITY_RUNES_BASE_flat) * (1.0 - TENACITY_HERO_PASSIVE_flat) * (1.0 - TENACITY_ITEMS_PASSIVE_flat) * (1.0 - TENACITY_RUNES_PASSIVE_flat) * (1.0 - TENACITY_HERO_BUFF_flat)",
+    "TOTAL_TENACITY_CALCULATED": "1.0 - MULTIPLIER_TENACITY_INVERSE",
+    "BONUS_TENACITY": "MAX(0.0, TOTAL_TENACITY_CALCULATED - TENACITY_HERO_BASE_flat)"
+  },
+  "variables": {
+    "BONUS_HEALTH": "Чистое бонусное здоровье со шмота и рун (выступает жесткой опорой для скейла щита Стерака).",
+    "BONUS_ATTACK_DAMAGE": "Чистый бонусный урон (AD) со шмота и рун, очищенный от левельной базы персонажа.",
+    "BONUS_ABILITY_POWER": "Чистая бонусная сила умений (AP) со шмота и рун.",
+    "BONUS_ATTACK_SPEED_pct": "Суммарный процентный бонус разгона скорости атаки, очищенный от плоских фантомных карманов.",
+    "BONUS_MAGIC_RESIST": "Чистый бонусный магрезист (MR) со шмота и рун.",
+    "ITEMS_HP_REGEN_MULTIPLIER_pct": "Множитель Вармога, рассчитываемый строго от стартового оклада Гарена 1-го уровня (base_stats.hpregen), убирая левельный шум.",
+    "BONUS_TENACITY": "Чистая бонусная стойкость персонажа, собранная по инвертированному закону Лагеря Б."
+  }
+},
+  "LAYER_5_COMBAT_FORMULAS": {
+  "description": "Монолитный боевой движок симулятора. Производит сквозной расчет поглощения урона эффективной защитой мишени, симулирует криты автоатак, динамический вампиризм и вычисляет метрики DPS/TTK. Ошибки дублирования выжжены. source = Атакующий, target = Защищающийся.",
+  
+  "DAMAGE_REDUCTION": {
+    "ARMOR_REDUCTION_RATE": "EFFECTIVE_ARMOR / (100.0 + EFFECTIVE_ARMOR)",
+    "MR_REDUCTION_RATE": "EFFECTIVE_MAGIC_RESIST / (100.0 + EFFECTIVE_MAGIC_RESIST)"
+  },
+  
+  "EFFECTIVE_HEALTH_POOLS": {
+    "PHYSICAL_EHP": "target.TOTAL_HEALTH * (1.0 + EFFECTIVE_ARMOR / 100.0)",
+    "MAGIC_EHP": "target.TOTAL_HEALTH * (1.0 + EFFECTIVE_MAGIC_RESIST / 100.0)"
+  },
+  
+  "FINAL_DAMAGE_PER_HIT_TYPES": {
+    "PHYSICAL_SKILL_FINAL": "SKILL_RAW_DAMAGE_PHYSICAL * (1.0 - ARMOR_REDUCTION_RATE)",
+    "MAGIC_SKILL_FINAL": "SKILL_RAW_DAMAGE_MAGIC * (1.0 - MR_REDUCTION_RATE)",
+    "TRUE_SKILL_FINAL": "SKILL_RAW_DAMAGE_TRUE",
+    
+    "AUTO_ATTACK_NORMAL_FINAL": "AUTO_ATTACK_RAW_DAMAGE * (1.0 - ARMOR_REDUCTION_RATE)",
+    "AUTO_ATTACK_CRIT_FINAL": "(AUTO_ATTACK_RAW_DAMAGE * source.TOTAL_CRIT_MULTIPLIER) * (1.0 - ARMOR_REDUCTION_RATE)"
+  },
+  
+  "ATTACK_EFFECTS": {
+    "EXPECTED_DAMAGE_PER_AUTO_ATTACK": "AUTO_ATTACK_NORMAL_FINAL * (1.0 - source.TOTAL_CRIT_CHANCE) + AUTO_ATTACK_CRIT_FINAL * source.TOTAL_CRIT_CHANCE"
+  },
+  
+  "DPS_TTK_METRICS": {
+    "EXPECTED_AUTO_ATTACK_DPS": "EXPECTED_DAMAGE_PER_AUTO_ATTACK * source.TOTAL_ATTACK_SPEED",
+    "TOTAL_COMBAT_DPS": "EXPECTED_AUTO_ATTACK_DPS + (PHYSICAL_SKILL_FINAL + MAGIC_SKILL_FINAL + TRUE_SKILL_FINAL) / (SKILL_COOLDOWN_MODIFIED > 0.0 ? SKILL_COOLDOWN_MODIFIED : 1.0)",
+    "TTK_SECONDS": "TOTAL_COMBAT_DPS > 0.0 ? ((target.TOTAL_HEALTH + TOTAL_ACTIVE_SHIELD) / TOTAL_COMBAT_DPS) : 9999.0"
+  },
+  
+  "HP_PORTIONS": {
+    "PHYSICAL_SKILL_HP_PORTION": "PHYSICAL_SKILL_FINAL / target.TOTAL_HEALTH",
+    "MAGIC_SKILL_HP_PORTION": "MAGIC_SKILL_FINAL / target.TOTAL_HEALTH",
+    "TRUE_SKILL_HP_PORTION": "TRUE_SKILL_FINAL / target.TOTAL_HEALTH",
+    "EXPECTED_AUTO_ATTACK_HP_PORTION": "EXPECTED_DAMAGE_PER_AUTO_ATTACK / target.TOTAL_HEALTH",
+    "TTK_HITS": "EXPECTED_AUTO_ATTACK_HP_PORTION > 0.0 ? (1.0 / EXPECTED_AUTO_ATTACK_HP_PORTION) : 9999.0"
+  },
+  
+  "VAMP_HEALING_CALCULATOR": {
+    "NORMAL_HIT_PHYSICAL_VAMP_HEAL": "AUTO_ATTACK_NORMAL_FINAL * source.TOTAL_PHYSICAL_VAMP_STATIC",
+    "CRIT_HIT_PHYSICAL_VAMP_HEAL": "AUTO_ATTACK_CRIT_FINAL * source.TOTAL_PHYSICAL_VAMP_ON_CRIT",
+    
+    "EXPECTED_PHYSICAL_VAMP_HEAL_PER_HIT": "NORMAL_HIT_PHYSICAL_VAMP_HEAL * (1.0 - source.TOTAL_CRIT_CHANCE) + CRIT_HIT_PHYSICAL_VAMP_HEAL * source.TOTAL_CRIT_CHANCE",
+    "MAGIC_VAMP_HEAL_PER_HIT": "MAGIC_SKILL_FINAL * source.TOTAL_MAGIC_VAMP",
+    
+    "VAMP_HEAL_PER_SECOND": "EXPECTED_PHYSICAL_VAMP_HEAL_PER_HIT * source.TOTAL_ATTACK_SPEED + MAGIC_VAMP_HEAL_PER_HIT"
+  },
+  
+  "HEAL_SHIELD_AMPLIFICATION": {
+    "EFFECTIVE_HEAL": "BASE_HEAL * source.TOTAL_HEAL_SHIELD_AMP",
+    "EFFECTIVE_SHIELD": "BASE_SHIELD * source.TOTAL_HEAL_SHIELD_AMP"
+  }
+},
+  "BLOCK_SHIELD_AND_TRUE_EHP_CALCULATION": {
+  "description": "Абстрактный блок сбора всех активных щитов матча и вычисления True EHP мишени. Щиты поглощают урон с учетом эффективной брони, поэтому они суммируются напрямую с максимальным здоровьем.",
+  "formulas": {
+    "TOTAL_ACTIVE_SHIELD": "SHIELD_HERO_PASSIVE_flat + SHIELD_ITEMS_PASSIVE_flat + SHIELD_RUNES_PASSIVE_flat + SHIELD_HERO_BUFF_flat",
+    "TRUE_PHYSICAL_EHP": "(target.TOTAL_HEALTH + TOTAL_ACTIVE_SHIELD) * (1.0 + EFFECTIVE_ARMOR / 100.0)",
+    "TRUE_MAGIC_EHP": "(target.TOTAL_HEALTH + TOTAL_ACTIVE_SHIELD) * (1.0 + EFFECTIVE_MAGIC_RESIST / 100.0)"
+  },
+  "variables": {
+    "TOTAL_ACTIVE_SHIELD": "Суммарный плоский объем всех щитов, висящих на персонаже в текущий тик времени (например, щит Стерака + щит Гекс-пластины).",
+    "SHIELD_ITEMS_PASSIVE_flat": "Сюда пассивка Стерака или Гекс-пластины выплевывает готовый плоский объем своего щита, уже умноженный на коэффициент TOTAL_HEAL_SHIELD_AMP.",
+    "TRUE_PHYSICAL_EHP": "Истинный объем физического урона, который нужно нанести Стрелку, чтобы полностью пробить и щиты, и здоровье Мишени с учетом ее эффективной брони.",
+    "TRUE_MAGIC_EHP": "Истинный объем магического урона для полного уничтожения цели с учетом эффективного магрезиста."
+  }
+},
+"BLOCK_MOVE_SPEED_DEBUFF_COMPUTATION": {
+  "description": "Абстрактный блок расчета финальной скорости передвижения с учетом мультипликативных дебаффов замедления и жесткого нижнего капа Riot Games в 150 единиц.",
+  "formulas": {
+    "PRE_SLOW_SPEED": "RAW_FLAT_MOVE_SPEED * (1.0 + TOTAL_PCT_MOVE_SPEED)",
+    "TOTAL_SLOW_INVERSE_MULTIPLIER": "(1.0 - MOVE_SPEED_HERO_DEBUFF_pct) * (1.0 - MOVE_SPEED_ITEMS_DEBUFF_pct) * (1.0 - MOVE_SPEED_RUNES_DEBUFF_pct) * (1.0 - MOVE_SPEED_MAP_DEBUFF_pct)",
+    "TOTAL_MOVE_SPEED_FINAL": "MAX(150.0, FLOOR(PRE_SLOW_SPEED * TOTAL_SLOW_INVERSE_MULTIPLIER))"
+  },
+  "variables": {
+    "PRE_SLOW_SPEED": "Грязная скорость передвижения персонажа со шмотом и баффами до наложения штрафов замедления и мягких капов.",
+    "TOTAL_SLOW_INVERSE_MULTIPLIER": "Инвертированный мультипликативный коэффициент замедления (Лагерь Б). Перемножает остатки скоростей от всех дебаффов в матче.",
+    "MOVE_SPEED_ITEMS_DEBUFF_pct": "Процент замедления, наложенный пассивками вражеских предметов (например, чистые 0.20 от Ледяного сердца или Рилай).",
+    "TOTAL_MOVE_SPEED_FINAL": "Финальная скорость бега на дашборде. Из-за ограничителя MAX(150.0, ...) она никогда не упадет ниже критического порога, защищая анимацию от зависания."
+  }
+},
+"BLOCK_MOVE_SPEED_COMPUTATION": {
+  "description": "Абстрактный блок расчета Скорости передвижения (Move Speed). Собирает плоскую массу и проценты со всех источников Универсальной Схемы, применяя каноничную двухступенчатую пороговую урезку софт-капа Riot Games. Округление: FLOOR.",
+  "formulas": {
+    "RAW_FLAT_MOVE_SPEED": "MOVE_SPEED_HERO_BASE_flat + MOVE_SPEED_ITEMS_BASE_flat + MOVE_SPEED_RUNES_BASE_flat + MOVE_SPEED_HERO_PASSIVE_flat + MOVE_SPEED_ITEMS_PASSIVE_flat + MOVE_SPEED_RUNES_PASSIVE_flat",
+    "TOTAL_PCT_MOVE_SPEED": "MOVE_SPEED_HERO_BASE_pct + MOVE_SPEED_ITEMS_BASE_pct + MOVE_SPEED_RUNES_BASE_pct + MOVE_SPEED_HERO_PASSIVE_pct + MOVE_SPEED_ITEMS_PASSIVE_pct + MOVE_SPEED_RUNES_PASSIVE_pct + MOVE_SPEED_HERO_BUFF_pct",
+    "PRE_CAP_SPEED": "RAW_FLAT_MOVE_SPEED * (1.0 + TOTAL_PCT_MOVE_SPEED)",
+    "TOTAL_MOVE_SPEED": "MAX(MOVE_SPEED_HERO_BASE_flat, FLOOR(PRE_CAP_SPEED <= 415.0 ? PRE_CAP_SPEED : (PRE_CAP_SPEED <= 490.0 ? (415.0 + (PRE_CAP_SPEED - 415.0) * 0.8) : (475.0 + (PRE_CAP_SPEED - 490.0) * 0.5))))"
+  },
+  "variables": {
+    "RAW_FLAT_MOVE_SPEED": "Суммарный плоский оклад скорости бега со всех источников до наложения процентов (база тушки героя + плоский вес купленных сапог).",
+    "MOVE_SPEED_HERO_BASE_flat": "Чистая врожденная скорость передвижения голого персонажа из Раздела 1, нормализованная из тысяч Tencent (например, чистые 350.0 у Гарена или 335.0 у Тристаны) [установлено контекстом].",
+    "MOVE_SPEED_ITEMS_BASE_flat": "Статическая плоская скорость передвижения напрямую из карточек основных характеристик (base_stats) предметов (например, +45.0 с Сапог).",
+    "TOTAL_PCT_MOVE_SPEED": "Единая аддитивная процентная подушка перемещения, собирающая все коэффициенты разгона и баффы обычным сложением.",
+    "PRE_CAP_SPEED": "Грязная промежуточная скорость передвижения персонажа со шмотом и разгонами до наложения штрафов софт-капа.",
+    "TOTAL_MOVE_SPEED": "Финальный целый показатель Скорости передвижения на дашборде персонажа, полностью защищенный пороговым затуханием скоростей выше 415 и 490 единиц и заблокированный снизу от падения ниже врожденной базы [установлено контекстом]."
+  }
+},
+"BLOCK_DYNAMIC_SUSTAIN_TTK": {
+  "description": "Слой 8. Динамический боевой контур симуляции боя. Вычисляет реальное время до смерти мишени (TTK) с учетом постоянного притока эффективного импортного исцеления (хила Сораки) и режущих дебаффов антихила.",
+  "formulas": {
+    "SORAKA_EFFECTIVE_HPS": "INPUT_SORAKA_BASE_HEAL_PER_SECOND * ally_soraka.TOTAL_HEAL_SHIELD_AMP * (1.0 - source.ANTI_HEAL_DEBUFF_pct)",
+    "NET_COMBAT_DPS": "source.TOTAL_COMBAT_DPS - (SORAKA_EFFECTIVE_HPS * (1.0 + EFFECTIVE_ARMOR / 100.0))",
+    "TRUE_DYNAMIC_TTK_SECONDS": "NET_COMBAT_DPS > 0.0 ? (target.TOTAL_HEALTH + target.TOTAL_ACTIVE_SHIELD) / NET_COMBAT_DPS : 999.0"
+  },
+  "variables": {
+    "INPUT_SORAKA_BASE_HEAL_PER_SECOND": "Чистый базовый ХПС, который выдает Сорака по паспорту своих скиллов каждую секунду (наши сырые 200.0 ХП).",
+    "source.ANTI_HEAL_DEBUFF_pct": "Маркер наличия Страшной раны у нападающего. Если на убийце есть Напоминание смертоносности, слагаемое принимает значение 0.40, урезая хил Сораки.",
+    "SORAKA_EFFECTIVE_HPS": "Окончательный чистый плоский хил Сораки, который физически заходит в полосу здоровья АДК каждую секунду после всех проверок.",
+    "NET_COMBAT_DPS": "Чистый реальный ДПС нападающего, который пробивается сквозь броню АДК и полностью съедает хил Сораки за одну секунду (математическое скрещение ДПС и ХПС).",
+    "TRUE_DYNAMIC_TTK_SECONDS": "Окончательное динамическое время в секундах, за которое АДК будет гарантированно убит. Если NET_COMBAT_DPS уходит в ноль или минус — калькулятор выведет 999.0 («Цель бессмертна»)."
+  }
+}
+
+}

@@ -1,0 +1,100 @@
+{
+  "meta": {
+    "version": "1.1.0",
+    "patch": "5.0",
+    "region": "global",
+    "last_updated": "2026-05-25",
+    "description": "Wild Rift Analytics — Gold & XP Coefficients (High Elo)"
+  },
+
+  "economy": {
+    "description": "Формула: G(t) = (a × t² + b × t) + start_gold, где t = минуты",
+    "start_gold": 500,
+    "phase_transition_minute": 10,
+    
+    "phase1": {
+      "description": "0-10 минут: лайнинг, стабильный фарм",
+      "coefficients": {
+        "adc":    { "a": 10, "b": 700 },
+        "jungle": { "a": 10, "b": 675 },
+        "mid":    { "a": 10, "b": 600 },
+        "top":    { "a": 10, "b": 600 },
+        "support":{ "a": 10, "b": 450 }
+      }
+    },
+    
+    "phase2": {
+      "description": "10+ минут: лейтгейм, замедление роста",
+      "coefficients": {
+        "adc":    { "a": 5, "b": 725 },
+        "jungle": { "a": 5, "b": 700 },
+        "mid":    { "a": 5, "b": 625 },
+        "top":    { "a": 5, "b": 625 },
+        "support":{ "a": 3, "b": 515 }
+      }
+    },
+    
+    "efficiency_thresholds": {
+      "excellent": 1.30,
+      "great": 1.15,
+      "good": 1.00,
+      "average": 0.85,
+      "below_average": 0.70
+    },
+    
+    "gold_colors": {
+      "excellent": "#a855f7",
+      "great": "#3b82f6",
+      "good": "#22c55e",
+      "average": "#eab308",
+      "below_average": "#f97316",
+      "poor": "#ef4444"
+    }
+  },
+
+  "experience": {
+    "description": "Накопленный опыт для достижения уровня (индекс = уровень)",
+    "curve": [
+      0, 2400, 6200, 10800, 16400, 23500, 32000, 42000, 
+      55000, 69800, 87400, 108000, 132800, 161300, 194800
+    ]
+  },
+
+  "items": {
+    "penetration": { "max_percent_cap": 0.40 },
+    "soulstealer": {
+      "item_id": "2158",
+      "ult_cdr_multiplier": 0.85
+    }
+  },
+
+  "combat": {
+    "resistances": {
+      "mitigation_formula": "100 / (100 + effective_resist)",
+      "effective_hp_formula": "HP * (1 + Armor/100) * (1 + MR/100)"
+    },
+    "ability_haste": {
+      "formula": "1 / (1 + AH / 100)"
+    }
+  },
+
+  "roles": {
+    "adc":    { "display_name": "ADC", "gold_multiplier": 1.00 },
+    "jungle": { "display_name": "Jungle", "gold_multiplier": 0.97 },
+    "mid":    { "display_name": "Mid", "gold_multiplier": 0.88 },
+    "top":    { "display_name": "Top", "gold_multiplier": 0.88 },
+    "support":{ "display_name": "Support", "gold_multiplier": 0.71 }
+  },
+
+  "ui": {
+    "kill_bar": {
+      "container_color": "rgba(255, 255, 255, 0.1)",
+      "fill_gradient": ["#8b5cf6", "#a855f7", "#c084fc"],
+      "status_texts": {
+        "below_100": "Убийство возможно при снижении здоровья врага.",
+        "at_100": "При полном здоровье врага возможно убийство. ✅",
+        "above_100": "УРОН ПРЕВЫШАЕТ ХП НА {diff} ЕД. 🟢"
+      }
+    }
+  }
+}
